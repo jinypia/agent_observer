@@ -1,0 +1,226 @@
+# .gitignore — written for security first, tidiness second.
+#
+# This project reads AI agent session logs, so the material it touches is
+# unusually sensitive: a Claude Code or Codex transcript contains the full
+# conversation, the contents of files the agent read, shell output, and anything
+# that was ever pasted into a prompt — including secrets. None of that must ever
+# reach a commit, so the rules below are deliberately broad and err towards
+# excluding.
+#
+# Two notes on what is NOT ignored:
+#   * docs/*.png are curated screenshots referenced by README.md. They are
+#     committed on purpose — but see the "Screenshots" section: they show real
+#     paths, project names and spend, so check them before publishing.
+#   * .claude/ is only partly ignored, so project-scoped agents and skills can
+#     still be committed. Only the machine-local settings file is excluded.
+
+
+# ---------------------------------------------------------------------------
+# Agent session data and telemetry  (the highest-risk category here)
+# ---------------------------------------------------------------------------
+# Transcripts and rollouts. The app reads these from %USERPROFILE%, but they get
+# copied into a working tree surprisingly often — to reproduce a parser bug, to
+# build a fixture, to attach to a report. Never commit one.
+*.jsonl
+rollout-*.json
+transcripts/
+sessions/
+rollouts/
+fixtures/real/
+fixtures/live/
+samples/real/
+
+# Whole agent-home directories, if one is ever copied in for debugging.
+# ~/.codex/auth.json holds an OAuth token; ~/.claude/.credentials.json likewise.
+.claude/settings.local.json
+.claude/.credentials.json
+.claude/projects/
+.claude/history.jsonl
+.claude/telemetry/
+.codex/
+.gemini/
+.cursor/
+auth.json
+.credentials.json
+
+
+# ---------------------------------------------------------------------------
+# Secrets and credentials
+# ---------------------------------------------------------------------------
+# NOTE: no "*token*" rule on purpose — it would silently ignore
+# observer/ui/tokens_tab.py. Keep patterns specific enough to stay safe.
+.env
+.env.*
+*.env
+!.env.example
+!.env.template
+
+secrets.*
+*.secret
+*.secrets
+secrets/
+credentials.*
+*credentials*
+.netrc
+_netrc
+.npmrc
+.pypirc
+
+# Keys and certificates
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+*.crt
+*.cer
+*.der
+*.asc
+*.gpg
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+*.ppk
+.ssh/
+
+# Cloud / service account material
+*service-account*.json
+*serviceaccount*.json
+.aws/
+.azure/
+gcloud-*.json
+
+
+# ---------------------------------------------------------------------------
+# This app's own runtime state
+# ---------------------------------------------------------------------------
+# The index cache and settings normally live under %LOCALAPPDATA%\agent_observer,
+# deliberately off this (network-redirected) drive. These rules cover the case
+# where someone redirects them here: the index holds per-session aggregates,
+# working directory paths and project names.
+index.db
+index.db-wal
+index.db-shm
+config.json
+agent_observer/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+
+
+# ---------------------------------------------------------------------------
+# Logs, dumps and profiling output
+# ---------------------------------------------------------------------------
+# Anything the app logs can quote a cwd, a project name or a session id.
+*.log
+logs/
+*.log.*
+*.prof
+*.pstats
+*.lprof
+profile_*.txt
+*.dmp
+core.*
+crash-*.txt
+
+
+# ---------------------------------------------------------------------------
+# Screenshots and captures
+# ---------------------------------------------------------------------------
+# A screenshot of this app is not neutral: the Agents tab shows absolute paths,
+# git branches, session UUIDs and project names, and the header shows real
+# spend. Ad-hoc captures are ignored; only the curated docs/ set is committed.
+screenshots/
+captures/
+shots/
+*.local.png
+*.local.jpg
+*-private.png
+*-redacted-pending.png
+
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+*.egg-info/
+.eggs/
+.installed.cfg
+*.egg
+
+# Test / type / lint caches
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+.pyre/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+nosetests.xml
+
+
+# ---------------------------------------------------------------------------
+# Build and packaging output
+# ---------------------------------------------------------------------------
+build/
+dist/
+*.manifest
+# PyInstaller writes these next to a .spec; the .spec itself is source and stays.
+*.pyz
+installer/output/
+packaging/output/
+Output/
+
+
+# ---------------------------------------------------------------------------
+# Editors and OS cruft
+# ---------------------------------------------------------------------------
+.idea/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.code-workspace
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+
+# ---------------------------------------------------------------------------
+# Scratch and temporary work
+# ---------------------------------------------------------------------------
+scratch/
+scratchpad/
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+*.rej
+*.patch.local
+TODO.local.md
+NOTES.local.md

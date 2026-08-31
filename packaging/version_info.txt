@@ -1,0 +1,39 @@
+# Windows file-version resource for the built executables.
+#
+# PyInstaller reads this file directly, so the version cannot be injected at
+# build time. packaging/build.ps1 therefore *verifies* it against
+# observer/version.py and refuses to build on a mismatch -- shipping an
+# installer whose file metadata disagrees with the app is the kind of thing
+# nobody notices until a support question.
+#
+# When bumping observer/version.py, update all four places below.
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(1, 0, 0, 0),
+    prodvers=(1, 0, 0, 0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo(
+      [
+        StringTable(
+          '040904B0',
+          [StringStruct('CompanyName', 'jinypia'),
+           StringStruct('FileDescription', 'Agent Observer — AI agent monitor'),
+           StringStruct('FileVersion', '1.0.0.0'),
+           StringStruct('InternalName', 'AgentObserver'),
+           StringStruct('LegalCopyright', 'Copyright (C) 2026 jinypia'),
+           StringStruct('OriginalFilename', 'AgentObserver.exe'),
+           StringStruct('ProductName', 'Agent Observer'),
+           StringStruct('ProductVersion', '1.0.0.0')]
+        )
+      ]
+    ),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)

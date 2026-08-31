@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A new push supersedes an in-flight run on the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Windows only, deliberately: the process table, the taskbar docking and the
+    # single-instance lock are all Win32, and there is no meaningful subset to
+    # test elsewhere.
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+
+      - name: Run the test suite
+        run: python -m pytest -q
+        env:
+          # The suite needs no display, but Qt still wants a platform plugin
+          # named for the subprocess drivers that do not pass one explicitly.
+          QT_QPA_PLATFORM: offscreen
+
+      - name: Self-test from source
+        run: python main.py --selftest
+
+      - name: Demo mode smoke check
+        # Proves the synthetic session logs still parse through the real
+        # collectors -- the docs screenshots are generated from this path.
+        run: >
+          python -c "import observer.demo as d, observer.engine as e,
+          observer.config as c;
+          w = d.DemoWorkspace(); w.activate(); w.populate();
+          g = e.Engine(c.Config(cold_budget_seconds=20.0));
+          g.procs.scan = lambda: w.processes;
+          s = g.poll();
+          assert s.totals.total_agents > 10, s.totals.total_agents;
+          assert s.totals.cost_all_time > 0;
+          print('demo ok:', s.totals.total_agents, 'agents');
+          g.close(); w.cleanup()"
+
+  package:
+    # Builds the bundle and runs the frozen self-test. The installer step needs
+    # Inno Setup, so it is skipped here; the gate that actually catches broken
+    # bundles is the self-test, which runs.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow
+      - name: Build bundle (no installer)
+        run: powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -SkipInstaller -Python (Get-Command python).Source
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgentObserver-bundle
+          path: dist/AgentObserver
+          retention-days: 7

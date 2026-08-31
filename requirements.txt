@@ -1,0 +1,3 @@
+PySide6-Essentials>=6.11
+pyqtgraph>=0.14
+psutil>=7.0
