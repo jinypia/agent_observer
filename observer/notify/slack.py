@@ -45,23 +45,41 @@ def looks_like_webhook(url: Optional[str]) -> bool:
 def _relaxed_context() -> ssl.SSLContext:
     """A context that verifies everything except OpenSSL's RFC-5280 pedantry.
 
-    Python 3.13 turned on ``VERIFY_X509_STRICT`` by default (``ssl.py``, in
-    ``create_default_context``). On a network that inspects HTTPS, the
-    re-signing CA is often an appliance certificate that predates that
-    strictness -- typically its ``basicConstraints`` extension is not marked
-    critical, which RFC 5280 4.2.1.9 says a conforming CA MUST do. OpenSSL 3.x
-    then refuses the chain and the user sees only
-    ``CERTIFICATE_VERIFY_FAILED``, while every browser on the same machine
-    works, because Windows CryptoAPI does not enforce that rule.
+    Python 3.13 turned on ``VERIFY_X509_STRICT`` and ``VERIFY_X509_PARTIAL_CHAIN``
+    by default (``ssl.py``, in ``create_default_context``); 3.12 turns on
+    neither. The two flags are therefore set here explicitly instead of being
+    inherited, so the retry does the same thing on both interpreters.
 
-    Clearing that one flag is *not* disabling verification. The chain must still
-    be trusted by the system store, the hostname must still match, and the dates
-    must still be valid -- so this can only ever succeed for a CA the machine's
-    administrator already installed. Anything genuinely untrusted, expired or
-    for the wrong host still fails.
+    On a network that inspects HTTPS, the re-signing CA is often an appliance
+    certificate that predates that strictness -- typically its
+    ``basicConstraints`` extension is not marked critical, which RFC 5280
+    4.2.1.9 says a conforming CA MUST do. OpenSSL 3.x then refuses the chain
+    and the user sees only ``CERTIFICATE_VERIFY_FAILED``, while every browser on
+    the same machine works, because Windows CryptoAPI does not enforce that
+    rule. ``VERIFY_X509_PARTIAL_CHAIN`` is the other half of the same problem:
+    an appliance CA is usually installed in the trust store as an intermediate,
+    not a self-signed root, and OpenSSL will only stop chain building at a
+    trust-store certificate with that flag on.
+
+    Changing those two flags is *not* disabling verification. The chain must
+    still be trusted by the system store, the hostname must still match, and the
+    dates must still be valid -- so this can only ever succeed for a CA the
+    machine's administrator already installed. Anything genuinely untrusted,
+    expired or for the wrong host still fails.
+
+    ``getattr`` because both constants come from ``_ssl``: an interpreter built
+    against an OpenSSL that does not define them would raise ``AttributeError``
+    here instead of sending the message. 0 means "no such flag to set or clear".
     """
     ctx = ssl.create_default_context()
-    ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    strict = getattr(ssl, "VERIFY_X509_STRICT", 0)
+    partial_chain = getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0)
+    flags = ctx.verify_flags
+    if strict:
+        flags &= ~strict
+    if partial_chain:
+        flags |= partial_chain
+    ctx.verify_flags = flags
     return ctx
 
 

@@ -523,6 +523,12 @@ def test_slack_is_off_by_default():
 # The user sees only CERTIFICATE_VERIFY_FAILED while every browser on the same
 # machine works. One retry gets the message through; hiding *why* would not be
 # acceptable, so tls_note is asserted here too.
+#
+# The two verify flags are read through getattr: they are _ssl constants, so an
+# interpreter built against an OpenSSL without them has no attribute at all,
+# and a bare ssl.VERIFY_X509_STRICT would turn this into an AttributeError.
+VERIFY_X509_STRICT = getattr(ssl, "VERIFY_X509_STRICT", 0)
+VERIFY_X509_PARTIAL_CHAIN = getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0)
 def cert_error() -> ssl.SSLCertVerificationError:
     exc = ssl.SSLCertVerificationError(
         1, "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Basic "
@@ -561,12 +567,19 @@ def fake_urlopen(strict_fails=True, relaxed_fails=False):
 
 
 def test_relaxed_context_drops_only_the_conformance_check():
+    # CI on 3.12 went red on this while 3.13 stayed green: create_default_context
+    # sets neither flag before 3.13, so a bare "assert ctx.verify_flags & ..."
+    # was really asserting the interpreter version. slack.py sets them itself now.
     ctx = sl._relaxed_context()
-    assert not (ctx.verify_flags & ssl.VERIFY_X509_STRICT)
+    if VERIFY_X509_STRICT:
+        assert not (ctx.verify_flags & VERIFY_X509_STRICT)
     # Everything that actually authenticates the peer stays on.
     assert ctx.verify_mode is ssl.CERT_REQUIRED
     assert ctx.check_hostname is True
-    assert ctx.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN
+    if VERIFY_X509_PARTIAL_CHAIN:
+        # 3.13 sets this in create_default_context, 3.12 does not; the retry must
+        # behave the same on both, so slack.py sets it itself.
+        assert ctx.verify_flags & VERIFY_X509_PARTIAL_CHAIN
 
 
 def test_a_cert_failure_is_retried_once_and_reported(monkeypatch):

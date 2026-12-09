@@ -37,11 +37,13 @@ Worth knowing when judging the impact of a finding:
 - **It relaxes one TLS conformance check, and only after a failure.** On a
   network that inspects HTTPS, the re-signing CA often fails the RFC-5280 checks
   Python 3.13 enabled by default. The sender retries once with
-  `VERIFY_X509_STRICT` cleared — chain trust, hostname and expiry all still
-  enforced, so the retry can only succeed for a CA already in the machine's trust
-  store — and reports that it did, naming the CA. A report that verification can
-  be defeated by something *not* in the trust store is in scope; the deliberate
-  relaxation of that one conformance flag is not.
+  `VERIFY_X509_STRICT` cleared and `VERIFY_X509_PARTIAL_CHAIN` set (so chain
+  building may end at a trust-store certificate that is not a self-signed root,
+  which is how most appliance CAs are installed) — chain trust, hostname and
+  expiry all still enforced, so the retry can only succeed for a CA already in
+  the machine's trust store — and reports that it did, naming the CA. A report
+  that verification can be defeated by something *not* in the trust store is in
+  scope; the deliberate relaxation of those conformance flags is not.
 - **It stores one credential.** The Slack webhook URL is saved in plain text in
   `%LOCALAPPDATA%\agent_observer\config.json`, readable by your Windows account.
   It is masked in the UI, never written to a log, and deliberately excluded from

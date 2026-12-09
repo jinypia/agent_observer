@@ -254,13 +254,15 @@ OpenSSL's `VERIFY_X509_STRICT` by default, and appliance CAs that re-sign HTTPS
 routinely fail it — most often because `basicConstraints` is not marked critical,
 which RFC 5280 §4.2.1.9 requires. The result is a bare `CERTIFICATE_VERIFY_FAILED`
 on a machine whose browsers all work. So the sender tries strictly, and retries
-**once** with only that conformance check cleared; the chain, hostname and expiry
-stay verified, so the retry can only succeed for a CA already in the machine's
-trust store. Retrying is safe against duplicate messages because the failure
-happens during the handshake, before the payload is sent. When the fallback
-fires the UI says so and names the signing CA, since the practical consequence —
-someone in the middle can read the notifications — is the user's to weigh, not
-the app's to hide.
+**once** with only that conformance check cleared and `VERIFY_X509_PARTIAL_CHAIN`
+set (3.13 sets the second flag by default, 3.12 does not, so the retry sets both
+itself and behaves the same on either interpreter); chain trust, hostname and
+expiry stay verified, so the retry can only succeed for a CA already in the
+machine's trust store. Retrying is safe against duplicate messages because the
+failure happens during the handshake, before the payload is sent. When the
+fallback fires the UI says so and names the signing CA, since the practical
+consequence — someone in the middle can read the notifications — is the user's
+to weigh, not the app's to hide.
 
 ## Where the data comes from
 

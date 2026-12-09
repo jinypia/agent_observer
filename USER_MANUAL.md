@@ -594,11 +594,13 @@ refuses the chain — while browsers on the same machine work fine, because Wind
 CryptoAPI does not enforce that rule.
 
 The app handles this: it tries strictly first, and only if that fails with a
-certificate error does it retry with **that one conformance check** relaxed. The
-chain must still be trusted by your machine's certificate store, the hostname
-must still match, and the dates must still be valid — so the retry can only ever
-succeed for a CA your administrator already installed. Nothing untrusted,
-expired or misnamed gets through either way.
+certificate error does it retry with **that one conformance check** relaxed and
+chain building allowed to stop at a certificate in your trust store that is not
+a self-signed root (`VERIFY_X509_PARTIAL_CHAIN`, which is how most corporate
+appliances install their CA). The chain must still be trusted by your machine's
+certificate store, the hostname must still match, and the dates must still be
+valid — so the retry can only ever succeed for a CA your administrator already
+installed. Nothing untrusted, expired or misnamed gets through either way.
 
 It tells you when this happens, and names the CA, because the consequence is
 real: **whoever operates that proxy can read your notifications.** If that
